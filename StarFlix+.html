@@ -1,0 +1,2361 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>StreamFlix - Your Premium Streaming Platform</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/@supabase/supabase-js@2"></script>
+    <style>
+        :root {
+            --lg-bg-color: rgba(255, 255, 255, 0.25);
+            --lg-highlight: rgba(255, 255, 255, 0.75);
+            --lg-text: #ffffff;
+            --lg-hover-glow: rgba(255, 255, 255, 0.4);
+            --lg-red: #fb4268;
+            --lg-grey: #5b5b5b;
+        }
+
+        body {
+            box-sizing: border-box;
+        }
+        
+        /* Glass Morphism Navbar */
+        .glass-nav {
+            position: relative;
+            background: transparent;
+            backdrop-filter: blur(20px);
+            border-radius: 0;
+            overflow: hidden;
+            box-shadow: 0 6px 6px rgba(0, 0, 0, 0.2), 0 0 20px rgba(0, 0, 0, 0.1);
+        }
+
+        .glass-nav::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            z-index: 0;
+            backdrop-filter: blur(0px);
+            isolation: isolate;
+        }
+
+        .glass-nav::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            z-index: 1;
+            background: var(--lg-bg-color);
+        }
+
+        .glass-nav .nav-content {
+            position: relative;
+            z-index: 3;
+        }
+
+        .glass-nav .glass-specular {
+            position: absolute;
+            inset: 0;
+            z-index: 2;
+            border-radius: inherit;
+            overflow: hidden;
+            box-shadow: inset 1px 1px 0 var(--lg-highlight),
+                inset 0 0 5px var(--lg-highlight);
+        }
+        
+        .glass-card {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+        }
+        
+        .glass-modal {
+            background: rgba(20, 20, 20, 0.9);
+            backdrop-filter: blur(30px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .glass-button {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            transition: all 0.3s ease;
+        }
+        
+        .glass-button:hover {
+            background: rgba(255, 255, 255, 0.2);
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
+        }
+        
+        .netflix-hero {
+            background: linear-gradient(
+                180deg,
+                rgba(0, 0, 0, 0.7) 0%,
+                rgba(0, 0, 0, 0.3) 50%,
+                rgba(0, 0, 0, 0.8) 100%
+            ),
+            url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080"><defs><radialGradient id="grad" cx="50%" cy="30%"><stop offset="0%" style="stop-color:%23e50914;stop-opacity:0.3"/><stop offset="100%" style="stop-color:%23000000;stop-opacity:0.8"/></radialGradient></defs><rect width="1920" height="1080" fill="url(%23grad)"/></svg>');
+            background-size: cover;
+            background-position: center;
+        }
+        
+        .card-hover {
+            transition: all 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+            cursor: pointer;
+        }
+        
+        .card-hover:hover {
+            transform: scale(1.05) translateY(-10px);
+            box-shadow: 0 25px 50px rgba(0, 0, 0, 0.5);
+            z-index: 10;
+        }
+        
+        .video-card {
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(15px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .video-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.1), transparent);
+            transition: left 0.5s;
+        }
+        
+        .video-card:hover::before {
+            left: 100%;
+        }
+        
+        .netflix-red {
+            background: linear-gradient(135deg, #e50914 0%, #b20710 100%);
+        }
+        
+        .netflix-red:hover {
+            background: linear-gradient(135deg, #f40612 0%, #d9070f 100%);
+        }
+        
+
+        
+        .section-title {
+            position: relative;
+            display: inline-block;
+        }
+        
+        .section-title::after {
+            content: '';
+            position: absolute;
+            bottom: -5px;
+            left: 0;
+            width: 60px;
+            height: 3px;
+            background: linear-gradient(90deg, #e50914, transparent);
+            border-radius: 2px;
+        }
+        
+        .auth-modal {
+            backdrop-filter: blur(25px);
+        }
+        
+        .glass-input {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            transition: all 0.3s ease;
+        }
+        
+        .glass-input:focus {
+            background: rgba(255, 255, 255, 0.08);
+            border-color: rgba(229, 9, 20, 0.5);
+            box-shadow: 0 0 20px rgba(229, 9, 20, 0.2);
+        }
+        
+        .morphism-player {
+            background: rgba(0, 0, 0, 0.95);
+            backdrop-filter: blur(30px);
+        }
+        
+        /* TV Remote Focus Styles */
+        .tv-focus {
+            outline: 3px solid #e50914 !important;
+            outline-offset: 4px;
+            box-shadow: 0 0 20px rgba(229, 9, 20, 0.6) !important;
+            transform: scale(1.05) !important;
+            z-index: 100 !important;
+            position: relative;
+        }
+        
+        .tv-focus-nav {
+            background: rgba(229, 9, 20, 0.2) !important;
+            color: white !important;
+            outline: 2px solid #e50914;
+            outline-offset: 2px;
+        }
+        
+        .remote-indicator {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: rgba(229, 9, 20, 0.9);
+            color: white;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: bold;
+            z-index: 1000;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        
+        .section-indicator {
+            position: fixed;
+            bottom: 20px;
+            left: 20px;
+            background: rgba(0, 0, 0, 0.8);
+            color: white;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 12px;
+            z-index: 1000;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        /* Sidebar Styles */
+        .sidebar-item:hover {
+            background: rgba(229, 9, 20, 0.2);
+            color: white;
+        }
+
+        /* Auto-open sidebar trigger */
+        .sidebar-trigger {
+            position: fixed;
+            left: 0;
+            top: 0;
+            width: 20px;
+            height: 100vh;
+            z-index: 45;
+            background: transparent;
+        }
+
+        /* Smart TV Keyboard */
+        .tv-keyboard {
+            background: rgba(0, 0, 0, 0.95);
+            backdrop-filter: blur(30px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .keyboard-key {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            transition: all 0.2s ease;
+        }
+
+        .keyboard-key:hover, .keyboard-key.tv-focus {
+            background: rgba(229, 9, 20, 0.8);
+            transform: scale(1.1);
+            box-shadow: 0 4px 15px rgba(229, 9, 20, 0.4);
+        }
+
+        .keyboard-key.special {
+            background: rgba(255, 255, 255, 0.15);
+        }
+
+        .keyboard-key.special:hover, .keyboard-key.special.tv-focus {
+            background: rgba(229, 9, 20, 0.6);
+        }
+    </style>
+</head>
+<body class="bg-black text-white font-sans overflow-x-hidden">
+    <!-- Remote Control Indicators -->
+    <div id="remote-indicator" class="remote-indicator hidden">
+        📺 TV Remote Mode
+    </div>
+    <div id="section-indicator" class="section-indicator hidden">
+        Navigation
+    </div>
+
+    <!-- Sidebar -->
+    <div id="sidebar" class="fixed left-0 top-0 h-full w-64 glass-nav transform -translate-x-full transition-transform duration-300 ease-in-out z-50">
+        <div class="glass-specular"></div>
+        <div class="nav-content relative z-10 h-full flex flex-col">
+            <!-- Sidebar Header -->
+            <div class="p-6 border-b border-white/10">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center">
+                        <img src="https://upload.wikimedia.org/wikipedia/commons/9/91/StreamFlix%2B.png" 
+                             alt="StreamFlix+" 
+                             class="h-8 w-auto"
+                             onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
+                        <h1 class="hidden text-xl font-bold text-red-600">StreamFlix</h1>
+                    </div>
+                    <button id="sidebar-close" class="p-2 text-white hover:text-gray-300 transition-colors">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Sidebar Search -->
+            <div class="px-4 py-4 border-b border-white/10">
+                <div class="relative">
+                    <div class="glass-card rounded-lg p-2 flex items-center">
+                        <svg class="w-4 h-4 text-gray-400 ml-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                        </svg>
+                        <input 
+                            type="text" 
+                            id="sidebar-search-input"
+                            placeholder="Search..."
+                            class="flex-1 bg-transparent text-white placeholder-gray-400 px-3 py-2 focus:outline-none text-sm"
+                            data-focusable="sidebar" 
+                            data-row="0" 
+                            data-col="0"
+                            readonly
+                        >
+                        <button id="sidebar-keyboard-btn" class="p-1 text-gray-400 hover:text-white transition-colors" data-focusable="sidebar" data-row="0" data-col="1">
+                            <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+                                <path d="M20 5H4c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm-9 3h2v2h-2V8zm0 3h2v2h-2v-2zM8 8h2v2H8V8zm0 3h2v2H8v-2zm-1 2H5v-2h2v2zm0-3H5V8h2v2zm9 7H8v-2h8v2zm0-4h-2v-2h2v2zm0-3h-2V8h2v2zm3 3h-2v-2h2v2zm0-3h-2V8h2v2z"/>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Navigation Menu -->
+            <div class="flex-1 py-6">
+                <nav class="space-y-2 px-4">
+                    <a href="#" data-focusable="sidebar" data-row="1" data-col="0" class="sidebar-item flex items-center space-x-3 px-4 py-3 rounded-lg text-white hover:bg-red-600/20 transition-all duration-300 group">
+                        <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+                            <path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/>
+                        </svg>
+                        <span class="font-medium">Home</span>
+                    </a>
+                    
+                    <a href="#" data-focusable="sidebar" data-row="2" data-col="0" class="sidebar-item flex items-center space-x-3 px-4 py-3 rounded-lg text-gray-300 hover:text-white hover:bg-red-600/20 transition-all duration-300 group">
+                        <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+                            <path d="M21 3H3c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h5l-1 2v1h8v-1l-1-2h5c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 12H3V5h18v10z"/>
+                        </svg>
+                        <span class="font-medium">TV Shows</span>
+                    </a>
+                    
+                    <a href="#" data-focusable="sidebar" data-row="3" data-col="0" class="sidebar-item flex items-center space-x-3 px-4 py-3 rounded-lg text-gray-300 hover:text-white hover:bg-red-600/20 transition-all duration-300 group">
+                        <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+                            <path d="M18 4l2 4h-3l-2-4h-2l2 4h-3l-2-4H8l2 4H7L5 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V4h-4z"/>
+                        </svg>
+                        <span class="font-medium">Movies</span>
+                    </a>
+                    
+                    <a href="#" data-focusable="sidebar" data-row="4" data-col="0" class="sidebar-item flex items-center space-x-3 px-4 py-3 rounded-lg text-gray-300 hover:text-white hover:bg-red-600/20 transition-all duration-300 group">
+                        <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+                            <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
+                        </svg>
+                        <span class="font-medium">New & Popular</span>
+                    </a>
+                    
+                    <a href="#" data-focusable="sidebar" data-row="5" data-col="0" class="sidebar-item flex items-center space-x-3 px-4 py-3 rounded-lg text-gray-300 hover:text-white hover:bg-red-600/20 transition-all duration-300 group">
+                        <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+                            <path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-5 14H7v-2h7v2zm3-4H7v-2h10v2zm0-4H7V7h10v2z"/>
+                        </svg>
+                        <span class="font-medium">My List</span>
+                    </a>
+                    
+                    <div class="border-t border-white/10 my-4"></div>
+                    
+                    <a href="#" data-focusable="sidebar" data-row="6" data-col="0" class="sidebar-item flex items-center space-x-3 px-4 py-3 rounded-lg text-gray-300 hover:text-white hover:bg-red-600/20 transition-all duration-300 group">
+                        <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+                            <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/>
+                        </svg>
+                        <span class="font-medium">Recently Watched</span>
+                    </a>
+                    
+                    <a href="#" data-focusable="sidebar" data-row="7" data-col="0" class="sidebar-item flex items-center space-x-3 px-4 py-3 rounded-lg text-gray-300 hover:text-white hover:bg-red-600/20 transition-all duration-300 group">
+                        <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+                            <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
+                        </svg>
+                        <span class="font-medium">Watchlist</span>
+                    </a>
+                    
+                    <a href="#" data-focusable="sidebar" data-row="8" data-col="0" class="sidebar-item flex items-center space-x-3 px-4 py-3 rounded-lg text-gray-300 hover:text-white hover:bg-red-600/20 transition-all duration-300 group">
+                        <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+                            <path d="M19.14,12.94c0.04-0.3,0.06-0.61,0.06-0.94c0-0.32-0.02-0.64-0.07-0.94l2.03-1.58c0.18-0.14,0.23-0.41,0.12-0.61 l-1.92-3.32c-0.12-0.22-0.37-0.29-0.59-0.22l-2.39,0.96c-0.5-0.38-1.03-0.7-1.62-0.94L14.4,2.81c-0.04-0.24-0.24-0.41-0.48-0.41 h-3.84c-0.24,0-0.43,0.17-0.47,0.41L9.25,5.35C8.66,5.59,8.12,5.92,7.63,6.29L5.24,5.33c-0.22-0.08-0.47,0-0.59,0.22L2.74,8.87 C2.62,9.08,2.66,9.34,2.86,9.48l2.03,1.58C4.84,11.36,4.82,11.69,4.82,12s0.02,0.64,0.07,0.94l-2.03,1.58 c-0.18,0.14-0.23,0.41-0.12,0.61l1.92,3.32c0.12,0.22,0.37,0.29,0.59,0.22l2.39-0.96c0.5,0.38,1.03,0.7,1.62,0.94l0.36,2.54 c0.05,0.24,0.24,0.41,0.48,0.41h3.84c0.24,0,0.44-0.17,0.47-0.41l0.36-2.54c0.59-0.24,1.13-0.56,1.62-0.94l2.39,0.96 c0.22,0.08,0.47,0,0.59-0.22l1.92-3.32c0.12-0.22,0.07-0.47-0.12-0.61L19.14,12.94z M12,15.6c-1.98,0-3.6-1.62-3.6-3.6 s1.62-3.6,3.6-3.6s3.6,1.62,3.6,3.6S13.98,15.6,12,15.6z"/>
+                        </svg>
+                        <span class="font-medium">Settings</span>
+                    </a>
+                </nav>
+            </div>
+
+            <!-- User Section (when logged in) -->
+            <div id="sidebar-user" class="hidden border-t border-white/10 p-4">
+                <div class="flex items-center space-x-3 p-3 rounded-lg bg-red-600/10">
+                    <div class="w-10 h-10 netflix-red rounded-full flex items-center justify-center">
+                        <span id="sidebar-user-avatar" class="text-sm font-bold text-white">U</span>
+                    </div>
+                    <div class="flex-1">
+                        <div id="sidebar-user-name" class="text-white font-medium text-sm">User</div>
+                        <div class="text-gray-400 text-xs">Premium Member</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Sidebar Overlay -->
+    <div id="sidebar-overlay" class="fixed inset-0 bg-black/50 backdrop-blur-sm z-40 hidden transition-opacity duration-300"></div>
+
+    <!-- Sidebar Auto-Open Trigger -->
+    <div id="sidebar-trigger" class="sidebar-trigger"></div>
+
+    <!-- Navigation -->
+    <nav class="glass-nav fixed w-full z-50 px-6 py-3">
+        <div class="glass-specular"></div>
+        <div class="nav-content max-w-7xl mx-auto flex items-center justify-between">
+            <!-- Left Side: Menu Button + Logo + Navigation -->
+            <div class="flex items-center space-x-4">
+                <button id="sidebar-toggle" class="p-2 text-white hover:text-gray-300 transition-colors" data-focusable="nav" data-row="0" data-col="0">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path>
+                    </svg>
+                </button>
+                
+                <div class="flex items-center">
+                    <img src="https://upload.wikimedia.org/wikipedia/commons/9/91/StreamFlix%2B.png" 
+                         alt="StreamFlix+" 
+                         class="h-8 w-auto"
+                         onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
+                    <h1 class="hidden text-xl font-bold text-red-600">StreamFlix</h1>
+                </div>
+                
+                <div id="nav-menu" class="hidden lg:flex items-center space-x-6">
+                    <a href="#" data-focusable="nav" data-row="0" data-col="1" class="text-white hover:text-gray-300 transition-all duration-300 font-medium text-sm">Home</a>
+                    <a href="#" data-focusable="nav" data-row="0" data-col="2" class="text-gray-300 hover:text-white transition-all duration-300 font-medium text-sm">TV Shows</a>
+                    <a href="#" data-focusable="nav" data-row="0" data-col="3" class="text-gray-300 hover:text-white transition-all duration-300 font-medium text-sm">Movies</a>
+                    <a href="#" data-focusable="nav" data-row="0" data-col="4" class="text-gray-300 hover:text-white transition-all duration-300 font-medium text-sm">New & Popular</a>
+                    <a href="#" data-focusable="nav" data-row="0" data-col="5" class="text-gray-300 hover:text-white transition-all duration-300 font-medium text-sm">My List</a>
+                </div>
+            </div>
+
+            <!-- Right Side: Search + User Menu -->
+            <div class="flex items-center space-x-4">
+                <!-- Search Bar -->
+                <div class="relative">
+                    <div id="nav-search-container" class="flex items-center">
+                        <button id="nav-search-toggle" data-focusable="nav" data-row="0" data-col="6" class="p-2 text-white hover:text-gray-300 transition-colors">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                            </svg>
+                        </button>
+                        <div id="nav-search-input-container" class="hidden">
+                            <input 
+                                type="text" 
+                                id="nav-search-input"
+                                placeholder="Titles, people, genres"
+                                class="bg-black/50 border border-white/20 text-white placeholder-gray-400 px-3 py-1 text-sm w-64 focus:outline-none focus:border-white/40 transition-all duration-300"
+                                data-focusable="nav" 
+                                data-row="0" 
+                                data-col="7"
+                            >
+                        </div>
+                    </div>
+                    
+                    <!-- Search Suggestions for Navbar -->
+                    <div id="nav-search-suggestions" class="hidden absolute top-full right-0 mt-2 w-80 glass-modal rounded-xl max-h-96 overflow-y-auto z-50">
+                        <div id="nav-suggestions-content" class="p-4">
+                            <!-- Suggestions will be populated here -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Notifications -->
+                <button class="p-2 text-white hover:text-gray-300 transition-colors" data-focusable="nav" data-row="0" data-col="8">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-5 5v-5zM10.5 3.5a6 6 0 0 1 6 6v2l1.5 1.5H3l1.5-1.5v-2a6 6 0 0 1 6-6z"></path>
+                    </svg>
+                </button>
+
+                <!-- Auth Buttons (when not logged in) -->
+                <div id="auth-buttons" class="flex items-center space-x-3">
+                    <button onclick="showAuthModal('login')" data-focusable="nav" data-row="0" data-col="9" class="text-white hover:text-gray-300 transition-colors text-sm font-medium">Sign In</button>
+                </div>
+
+                <!-- User Menu (when logged in) -->
+                <div id="user-menu" class="hidden items-center space-x-3">
+                    <div class="flex items-center space-x-2">
+                        <div class="w-8 h-8 netflix-red rounded flex items-center justify-center">
+                            <span id="user-avatar" class="text-xs font-bold text-white">U</span>
+                        </div>
+                        <svg class="w-4 h-4 text-white" fill="currentColor" viewBox="0 0 24 24">
+                            <path d="M7 10l5 5 5-5z"/>
+                        </svg>
+                    </div>
+                    <button onclick="signOut()" data-focusable="nav" data-row="0" data-col="9" class="hidden text-red-400 hover:text-red-300 transition-colors text-sm">Sign Out</button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Auth Modal -->
+    <div id="auth-modal" class="hidden fixed inset-0 bg-black bg-opacity-75 auth-modal z-50 flex items-center justify-center p-4">
+        <div class="glass-modal rounded-2xl p-8 w-full max-w-md relative">
+            <div class="text-center mb-6">
+                <h2 id="auth-title" class="text-3xl font-bold mb-2 text-white">Welcome Back</h2>
+                <p id="auth-subtitle" class="text-gray-300">Sign in to continue streaming</p>
+            </div>
+
+            <form id="auth-form" class="space-y-4">
+                <div>
+                    <input type="email" id="email" placeholder="Email address" required
+                           class="glass-input w-full px-4 py-3 rounded-lg text-white placeholder-gray-400 focus:outline-none">
+                </div>
+                <div>
+                    <input type="password" id="password" placeholder="Password" required
+                           class="glass-input w-full px-4 py-3 rounded-lg text-white placeholder-gray-400 focus:outline-none">
+                </div>
+                <div id="confirm-password-field" class="hidden">
+                    <input type="password" id="confirm-password" placeholder="Confirm Password"
+                           class="glass-input w-full px-4 py-3 rounded-lg text-white placeholder-gray-400 focus:outline-none">
+                </div>
+                <button type="submit" id="auth-submit" 
+                        class="netflix-red w-full py-3 rounded-lg font-semibold text-white transition-all duration-300">
+                    Sign In
+                </button>
+            </form>
+
+            <div class="mt-6 text-center">
+                <p class="text-gray-300">
+                    <span id="auth-switch-text">Don't have an account?</span>
+                    <button id="auth-switch-btn" onclick="toggleAuthMode()" class="text-red-400 hover:text-red-300 ml-1 font-medium">Sign up</button>
+                </p>
+            </div>
+
+            <button onclick="hideAuthModal()" class="absolute top-4 right-4 text-gray-400 hover:text-white transition-colors">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                </svg>
+            </button>
+        </div>
+    </div>
+
+    <!-- Hero Section -->
+    <section id="hero-section" class="netflix-hero pt-24 pb-16 px-6 min-h-screen flex items-center">
+        <div class="max-w-7xl mx-auto w-full">
+            <div class="max-w-2xl">
+                <h1 class="text-5xl md:text-7xl font-bold mb-6 leading-tight text-white">
+                    Unlimited movies, TV shows, and more
+                </h1>
+                <p class="text-xl md:text-2xl text-gray-200 mb-4 font-medium">
+                    Watch anywhere. Cancel anytime.
+                </p>
+                <p class="text-lg text-gray-300 mb-8">
+                    Ready to watch? Enter your email to create or restart your membership.
+                </p>
+                <div class="flex flex-col sm:flex-row gap-4 max-w-lg">
+                    <input type="email" placeholder="Email address" 
+                           class="glass-input flex-1 px-4 py-4 rounded-lg text-white placeholder-gray-400 focus:outline-none text-lg">
+                    <button onclick="showAuthModal('signup')" class="netflix-red px-8 py-4 rounded-lg text-white font-semibold text-lg transition-all duration-300 whitespace-nowrap">
+                        Get Started →
+                    </button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Content Sections -->
+    <main id="main-content" class="px-6 py-12 pt-24">
+        <div class="max-w-7xl mx-auto">
+            <!-- Trending Now -->
+            <section class="mb-16">
+                <h2 class="section-title text-3xl font-bold mb-8 text-white">
+                    Trending Now
+                </h2>
+                <div class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-6">
+                   
+                <div class="video-card rounded-xl p-4 card-hover cursor-pointer" data-focusable="trending" data-row="0" data-col="5" onclick="playContent('Mahavatar Narsimha', './movies/MahaNar.mp4')">
+                        <div class="aspect-video bg-gradient-to-br from-orange-500 via-red-600 to-yellow-500 rounded-lg mb-3 flex items-center justify-center relative">
+                            <svg class="w-12 h-12 text-white" fill="currentColor" viewBox="0 0 24 24">
+                                <path d="M8 5v14l11-7z"/>
+                            </svg>
+                            <div class="absolute top-2 left-2 bg-red-600 text-white text-xs px-2 py-1 rounded font-bold">NEW</div>
+                        </div>
+                        <h3 class="font-semibold text-sm">Mahavatar Narsimha</h3>
+                        <p class="text-gray-400 text-xs">Animation • Hindi • 2025</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Smart Search Section -->
+            <section class="mb-16">
+                <div class="max-w-2xl mx-auto">
+                    <h2 class="section-title text-3xl font-bold mb-8 text-white text-center">
+                        Find Your Next Watch
+                    </h2>
+                    
+                    <!-- Search Bar -->
+                    <div class="relative mb-8">
+                        <div class="glass-card rounded-2xl p-2 flex items-center">
+                            <svg class="w-6 h-6 text-gray-400 ml-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                            </svg>
+                            <input 
+                                type="text" 
+                                id="search-input"
+                                placeholder="Search for movies, TV shows, actors, genres..."
+                                class="flex-1 bg-transparent text-white placeholder-gray-400 px-4 py-3 focus:outline-none text-lg"
+                                data-focusable="search" 
+                                data-row="0" 
+                                data-col="0"
+                                autocomplete="off"
+                            >
+                            <button id="clear-search" class="hidden p-2 text-gray-400 hover:text-white transition-colors mr-2">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                                </svg>
+                            </button>
+                        </div>
+                        
+                        <!-- Search Suggestions Dropdown -->
+                        <div id="search-suggestions" class="hidden absolute top-full left-0 right-0 mt-2 glass-modal rounded-xl max-h-96 overflow-y-auto z-50">
+                            <div id="suggestions-content" class="p-4">
+                                <!-- Suggestions will be populated here -->
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Quick Search Categories -->
+                    <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+                        <button class="glass-card rounded-xl p-4 text-center hover:bg-red-600/20 transition-all duration-300 group" data-focusable="search" data-row="1" data-col="0" onclick="quickSearch('action')">
+                            <div class="text-2xl mb-2">🎬</div>
+                            <span class="text-sm font-medium group-hover:text-red-400">Action</span>
+                        </button>
+                        <button class="glass-card rounded-xl p-4 text-center hover:bg-red-600/20 transition-all duration-300 group" data-focusable="search" data-row="1" data-col="1" onclick="quickSearch('comedy')">
+                            <div class="text-2xl mb-2">😂</div>
+                            <span class="text-sm font-medium group-hover:text-red-400">Comedy</span>
+                        </button>
+                        <button class="glass-card rounded-xl p-4 text-center hover:bg-red-600/20 transition-all duration-300 group" data-focusable="search" data-row="1" data-col="2" onclick="quickSearch('drama')">
+                            <div class="text-2xl mb-2">🎭</div>
+                            <span class="text-sm font-medium group-hover:text-red-400">Drama</span>
+                        </button>
+                        <button class="glass-card rounded-xl p-4 text-center hover:bg-red-600/20 transition-all duration-300 group" data-focusable="search" data-row="1" data-col="3" onclick="quickSearch('sci-fi')">
+                            <div class="text-2xl mb-2">🚀</div>
+                            <span class="text-sm font-medium group-hover:text-red-400">Sci-Fi</span>
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Search Results Section -->
+            <section id="search-results" class="hidden mb-16">
+                <div class="flex justify-between items-center mb-8">
+                    <h2 class="section-title text-3xl font-bold text-white">
+                        Search Results
+                    </h2>
+                    <span id="results-count" class="text-gray-400"></span>
+                </div>
+                <div id="results-grid" class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-6">
+                    <!-- Search results will be populated here -->
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <!-- Smart TV Keyboard Modal -->
+    <div id="tv-keyboard" class="hidden fixed inset-0 tv-keyboard z-60 flex items-center justify-center p-4">
+        <div class="w-full max-w-4xl">
+            <!-- Keyboard Header -->
+            <div class="flex justify-between items-center mb-6 px-4">
+                <div>
+                    <h2 class="text-2xl font-bold text-white mb-2">Smart TV Keyboard</h2>
+                    <div class="flex items-center space-x-4">
+                        <div class="glass-card rounded-lg px-4 py-2 flex-1 max-w-md">
+                            <input 
+                                type="text" 
+                                id="keyboard-input"
+                                class="bg-transparent text-white w-full focus:outline-none text-lg"
+                                placeholder="Type here..."
+                                readonly
+                            >
+                        </div>
+                        <button id="keyboard-clear" class="keyboard-key special px-4 py-2 rounded-lg text-white font-medium" data-focusable="keyboard" data-row="0" data-col="0">
+                            Clear
+                        </button>
+                        <button id="keyboard-done" class="keyboard-key special px-6 py-2 rounded-lg text-white font-medium netflix-red" data-focusable="keyboard" data-row="0" data-col="1">
+                            Done
+                        </button>
+                        <button id="keyboard-close" class="keyboard-key special p-2 rounded-lg text-white" data-focusable="keyboard" data-row="0" data-col="2">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Number Row -->
+            <div class="grid grid-cols-10 gap-2 mb-3">
+                <button class="keyboard-key h-12 rounded-lg text-white font-medium" data-focusable="keyboard" data-row="1" data-col="0" data-key="1">1</button>
+                <button class="keyboard-key h-12 rounded-lg text-white font-medium" data-focusable="keyboard" data-row="1" data-col="1" data-key="2">2</button>
+                <button class="keyboard-key h-12 rounded-lg text-white font-medium" data-focusable="keyboard" data-row="1" data-col="2" data-key="3">3</button>
+                <button class="keyboard-key h-12 rounded-lg text-white font-medium" data-focusable="keyboard" data-row="1" data-col="3" data-key="4">4</button>
+                <button class="keyboard-key h-12 rounded-lg text-white font-medium" data-focusable="keyboard" data-row="1" data-col="4" data-key="5">5</button>
+                <button class="keyboard-key h-12 rounded-lg text-white font-medium" data-focusable="keyboard" data-row="1" data-col="5" data-key="6">6</button>
+                <button class="keyboard-key h-12 rounded-lg text-white font-medium" data-focusable="keyboard" data-row="1" data-col="6" data-key="7">7</button>
+                <button class="keyboard-key h-12 rounded-lg text-white font-medium" data-focusable="keyboard" data-row="1" data-col="7" data-key="8">8</button>
+                <button class="keyboard-key h-12 rounded-lg text-white font-medium" data-focusable="keyboard" data-row="1" data-col="8" data-key="9">9</button>
+                <button class="keyboard-key h-12 rounded-lg text-white font-medium" data-focusable="keyboard" data-row="1" data-col="9" data-key="0">0</button>
+            </div>
+
+            <!-- First Letter Row -->
+            <div class="grid grid-cols-10 gap-2 mb-3">
+                <button class="keyboard-key h-12 rounded-lg text-white font-medium" data-focusable="keyboard" data-row="2" data-col="0" data-key="q">Q</button>
+                <button class="keyboard-key h-12 rounded-lg text-white font-medium" data-focusable="keyboard" data-row="2" data-col="1" data-key="w">W</button>
+                <button class="keyboard-key h-12 rounded-lg text-white font-medium" data-focusable="keyboard" data-row="2" data-col="2" data-key="e">E</button>
+                <button class="keyboard-key h-12 rounded-lg text-white font-medium" data-focusable="keyboard" data-row="2" data-col="3" data-key="r">R</button>
+                <button class="keyboard-key h-12 rounded-lg text-white font-medium" data-focusable="keyboard" data-row="2" data-col="4" data-key="t">T</button>
+                <button class="keyboard-key h-12 rounded-lg text-white font-medium" data-focusable="keyboard" data-row="2" data-col="5" data-key="y">Y</button>
+                <button class="keyboard-key h-12 rounded-lg text-white font-medium" data-focusable="keyboard" data-row="2" data-col="6" data-key="u">U</button>
+                <button class="keyboard-key h-12 rounded-lg text-white font-medium" data-focusable="keyboard" data-row="2" data-col="7" data-key="i">I</button>
+                <button class="keyboard-key h-12 rounded-lg text-white font-medium" data-focusable="keyboard" data-row="2" data-col="8" data-key="o">O</button>
+                <button class="keyboard-key h-12 rounded-lg text-white font-medium" data-focusable="keyboard" data-row="2" data-col="9" data-key="p">P</button>
+            </div>
+
+            <!-- Second Letter Row -->
+            <div class="grid grid-cols-9 gap-2 mb-3 px-6">
+                <button class="keyboard-key h-12 rounded-lg text-white font-medium" data-focusable="keyboard" data-row="3" data-col="0" data-key="a">A</button>
+                <button class="keyboard-key h-12 rounded-lg text-white font-medium" data-focusable="keyboard" data-row="3" data-col="1" data-key="s">S</button>
+                <button class="keyboard-key h-12 rounded-lg text-white font-medium" data-focusable="keyboard" data-row="3" data-col="2" data-key="d">D</button>
+                <button class="keyboard-key h-12 rounded-lg text-white font-medium" data-focusable="keyboard" data-row="3" data-col="3" data-key="f">F</button>
+                <button class="keyboard-key h-12 rounded-lg text-white font-medium" data-focusable="keyboard" data-row="3" data-col="4" data-key="g">G</button>
+                <button class="keyboard-key h-12 rounded-lg text-white font-medium" data-focusable="keyboard" data-row="3" data-col="5" data-key="h">H</button>
+                <button class="keyboard-key h-12 rounded-lg text-white font-medium" data-focusable="keyboard" data-row="3" data-col="6" data-key="j">J</button>
+                <button class="keyboard-key h-12 rounded-lg text-white font-medium" data-focusable="keyboard" data-row="3" data-col="7" data-key="k">K</button>
+                <button class="keyboard-key h-12 rounded-lg text-white font-medium" data-focusable="keyboard" data-row="3" data-col="8" data-key="l">L</button>
+            </div>
+
+            <!-- Third Letter Row -->
+            <div class="grid grid-cols-7 gap-2 mb-3 px-12">
+                <button class="keyboard-key h-12 rounded-lg text-white font-medium" data-focusable="keyboard" data-row="4" data-col="0" data-key="z">Z</button>
+                <button class="keyboard-key h-12 rounded-lg text-white font-medium" data-focusable="keyboard" data-row="4" data-col="1" data-key="x">X</button>
+                <button class="keyboard-key h-12 rounded-lg text-white font-medium" data-focusable="keyboard" data-row="4" data-col="2" data-key="c">C</button>
+                <button class="keyboard-key h-12 rounded-lg text-white font-medium" data-focusable="keyboard" data-row="4" data-col="3" data-key="v">V</button>
+                <button class="keyboard-key h-12 rounded-lg text-white font-medium" data-focusable="keyboard" data-row="4" data-col="4" data-key="b">B</button>
+                <button class="keyboard-key h-12 rounded-lg text-white font-medium" data-focusable="keyboard" data-row="4" data-col="5" data-key="n">N</button>
+                <button class="keyboard-key h-12 rounded-lg text-white font-medium" data-focusable="keyboard" data-row="4" data-col="6" data-key="m">M</button>
+            </div>
+
+            <!-- Bottom Row -->
+            <div class="grid grid-cols-5 gap-2">
+                <button class="keyboard-key special h-12 rounded-lg text-white font-medium" data-focusable="keyboard" data-row="5" data-col="0" data-key="backspace">
+                    ← Backspace
+                </button>
+                <button class="keyboard-key h-12 rounded-lg text-white font-medium col-span-3" data-focusable="keyboard" data-row="5" data-col="1" data-key=" ">
+                    Space
+                </button>
+                <button class="keyboard-key special h-12 rounded-lg text-white font-medium" data-focusable="keyboard" data-row="5" data-col="2" data-key=".">
+                    . @ #
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Video Player Modal -->
+    <div id="video-player" class="hidden fixed inset-0 morphism-player z-50 flex items-center justify-center">
+        <div class="w-full h-full max-w-6xl max-h-full flex flex-col">
+            <div class="flex justify-between items-center p-6 bg-gradient-to-b from-black to-transparent">
+                <h2 id="video-title" class="text-2xl font-bold text-white"></h2>
+                <button onclick="closePlayer()" class="glass-button p-2 rounded-lg text-white hover:text-gray-300 transition-colors">
+                    <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                    </svg>
+                </button>
+            </div>
+            <div class="flex-1 flex items-center justify-center">
+                <div class="text-center">
+                    <div class="w-32 h-32 netflix-red rounded-full flex items-center justify-center mx-auto mb-6 shadow-2xl">
+                        <svg class="w-16 h-16 text-white" fill="currentColor" viewBox="0 0 24 24">
+                            <path d="M8 5v14l11-7z"/>
+                        </svg>
+                    </div>
+                    <h3 class="text-3xl font-bold mb-4 text-white">Now Playing</h3>
+                    <p class="text-gray-300 mb-8 max-w-md mx-auto">This is a demo player. In a real implementation, this would connect to your video streaming service.</p>
+                    <div class="flex justify-center space-x-4">
+                        <button class="glass-button px-6 py-3 rounded-lg text-white font-medium transition-all duration-300">
+                            ⏸️ Pause
+                        </button>
+                        <button class="netflix-red px-6 py-3 rounded-lg text-white font-medium transition-all duration-300">
+                            ⏭️ Next Episode
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Supabase Configuration
+        const SUPABASE_URL = 'https://idfpwjehrzvnhhjsyzcj.supabase.co'
+        const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlkZnB3amVocnp2bmhoanN5emNqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTk0OTEyMjMsImV4cCI6MjA3NTA2NzIyM30.Wjjn-qd8My__l6pB0dBblCrg7GpiN86GnpMiKzTY-Xc'
+        
+        // Initialize Supabase client
+        const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+        let currentAuthMode = 'login';
+        let currentUser = null;
+
+        // TV Remote Navigation System
+        let focusedElement = null;
+        let focusableElements = [];
+        let currentSection = 'nav';
+        let currentRow = 0;
+        let currentCol = 0;
+        let isRemoteMode = false;
+
+        // Initialize app
+        document.addEventListener('DOMContentLoaded', async () => {
+            await checkUser();
+            setupEventListeners();
+            initializeRemoteControl();
+            setupKeyboardHandlers();
+            
+            // Listen for auth state changes
+            supabase.auth.onAuthStateChange((event, session) => {
+                console.log('Auth state changed:', event, session);
+                if (event === 'SIGNED_IN' && session) {
+                    currentUser = session.user;
+                    showUserInterface();
+                } else if (event === 'SIGNED_OUT') {
+                    currentUser = null;
+                    hideUserInterface();
+                }
+            });
+        });
+
+        // Setup keyboard click handlers
+        function setupKeyboardHandlers() {
+            // Keyboard key clicks
+            document.querySelectorAll('[data-key]').forEach(key => {
+                key.addEventListener('click', () => {
+                    const keyValue = key.dataset.key;
+                    handleKeyboardKey(keyValue);
+                });
+            });
+
+            // Keyboard control buttons
+            document.getElementById('keyboard-clear').addEventListener('click', clearKeyboardText);
+            document.getElementById('keyboard-done').addEventListener('click', applyKeyboardText);
+            document.getElementById('keyboard-close').addEventListener('click', closeTVKeyboard);
+
+            // Close keyboard on overlay click
+            document.getElementById('tv-keyboard').addEventListener('click', (e) => {
+                if (e.target === document.getElementById('tv-keyboard')) {
+                    closeTVKeyboard();
+                }
+            });
+        }
+
+        // Check if user is logged in
+        async function checkUser() {
+            try {
+                const { data: { user }, error } = await supabase.auth.getUser();
+                if (error) {
+                    console.log('Auth check error:', error.message);
+                    return;
+                }
+                if (user) {
+                    currentUser = user;
+                    showUserInterface();
+                }
+            } catch (error) {
+                console.error('Error checking user:', error);
+            }
+        }
+
+        // Setup event listeners
+        function setupEventListeners() {
+            document.getElementById('auth-form').addEventListener('submit', handleAuth);
+            setupSearchListeners();
+            setupNavbarSearch();
+            setupSidebar();
+        }
+
+        // Setup Sidebar
+        function setupSidebar() {
+            const sidebarToggle = document.getElementById('sidebar-toggle');
+            const sidebar = document.getElementById('sidebar');
+            const sidebarClose = document.getElementById('sidebar-close');
+            const sidebarOverlay = document.getElementById('sidebar-overlay');
+            const sidebarTrigger = document.getElementById('sidebar-trigger');
+            const keyboardBtn = document.getElementById('sidebar-keyboard-btn');
+
+            // Toggle sidebar
+            sidebarToggle.addEventListener('click', () => {
+                openSidebar();
+            });
+
+            // Close sidebar
+            sidebarClose.addEventListener('click', () => {
+                closeSidebar();
+            });
+
+            // Close sidebar when clicking overlay
+            sidebarOverlay.addEventListener('click', () => {
+                closeSidebar();
+            });
+
+            // Auto-open sidebar on mouse hover (left edge)
+            sidebarTrigger.addEventListener('mouseenter', () => {
+                openSidebar();
+            });
+
+            // Auto-close sidebar when mouse leaves sidebar area
+            sidebar.addEventListener('mouseleave', (e) => {
+                // Only close if mouse is not moving to the trigger area
+                setTimeout(() => {
+                    if (!sidebar.matches(':hover') && !sidebarTrigger.matches(':hover')) {
+                        closeSidebar();
+                    }
+                }, 300);
+            });
+
+            // Open TV keyboard
+            keyboardBtn.addEventListener('click', () => {
+                openTVKeyboard('sidebar-search');
+            });
+
+            // Close sidebar on escape key
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape' && !sidebar.classList.contains('-translate-x-full')) {
+                    closeSidebar();
+                }
+            });
+        }
+
+        function openSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.getElementById('sidebar-overlay');
+            
+            sidebar.classList.remove('-translate-x-full');
+            overlay.classList.remove('hidden');
+            
+            // Update remote control if active
+            if (isRemoteMode) {
+                currentSection = 'sidebar';
+                currentRow = 0;
+                currentCol = 0;
+                updateFocusableElements();
+                updateFocus();
+            }
+        }
+
+        function closeSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.getElementById('sidebar-overlay');
+            
+            sidebar.classList.add('-translate-x-full');
+            overlay.classList.add('hidden');
+            
+            // Return to nav section if in remote mode
+            if (isRemoteMode) {
+                currentSection = 'nav';
+                currentRow = 0;
+                currentCol = 0;
+                updateFocusableElements();
+                updateFocus();
+            }
+        }
+
+        // Search functionality
+        const searchDatabase = [
+            { title: 'Mahavatar Narsimha', type: 'Movie', genre: 'Animation', year: 2025, rating: 8.9, description: 'Epic Hindi animated tale of Lord Narsimha avatar', url: 'https://ia800902.us.archive.org/9/items/mahavatar-narsimha-2025-hindi-animation-movie-hqcam-480p/Mahavatar%20Narsimha%20%282025%29%20Hindi%20Animation%20Movie%20%20HQCam%20480p.mp4' },
+
+        ];
+
+        let searchTimeout;
+        let currentSearchTerm = '';
+
+        function setupSearchListeners() {
+            const searchInput = document.getElementById('search-input');
+            const clearButton = document.getElementById('clear-search');
+            const suggestionsDiv = document.getElementById('search-suggestions');
+
+            searchInput.addEventListener('input', (e) => {
+                const query = e.target.value.trim();
+                currentSearchTerm = query;
+                
+                if (query.length > 0) {
+                    clearButton.classList.remove('hidden');
+                    clearTimeout(searchTimeout);
+                    searchTimeout = setTimeout(() => {
+                        showSuggestions(query);
+                    }, 300);
+                } else {
+                    clearButton.classList.add('hidden');
+                    hideSuggestions();
+                    hideSearchResults();
+                }
+            });
+
+            searchInput.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    performSearch(currentSearchTerm);
+                    hideSuggestions();
+                }
+            });
+
+            clearButton.addEventListener('click', () => {
+                searchInput.value = '';
+                currentSearchTerm = '';
+                clearButton.classList.add('hidden');
+                hideSuggestions();
+                hideSearchResults();
+                searchInput.focus();
+            });
+
+            // Hide suggestions when clicking outside
+            document.addEventListener('click', (e) => {
+                if (!searchInput.contains(e.target) && !suggestionsDiv.contains(e.target)) {
+                    hideSuggestions();
+                }
+            });
+        }
+
+        function showSuggestions(query) {
+            const suggestions = getSmartSuggestions(query);
+            const suggestionsDiv = document.getElementById('search-suggestions');
+            const contentDiv = document.getElementById('suggestions-content');
+
+            if (suggestions.length === 0) {
+                hideSuggestions();
+                return;
+            }
+
+            let html = '';
+            
+            // Group suggestions by type
+            const grouped = {
+                'Exact Matches': suggestions.filter(s => s.type === 'exact'),
+                'Movies & Shows': suggestions.filter(s => s.type === 'content'),
+                'Genres': suggestions.filter(s => s.type === 'genre'),
+                'Suggestions': suggestions.filter(s => s.type === 'suggestion')
+            };
+
+            Object.entries(grouped).forEach(([category, items]) => {
+                if (items.length > 0) {
+                    html += `<div class="mb-4">
+                        <h4 class="text-sm font-semibold text-gray-400 mb-2">${category}</h4>
+                        <div class="space-y-1">`;
+                    
+                    items.forEach(item => {
+                        html += `<div class="suggestion-item p-2 rounded-lg hover:bg-red-600/20 cursor-pointer transition-colors" onclick="selectSuggestion('${item.value}')">
+                            <div class="flex items-center space-x-3">
+                                <span class="text-lg">${item.icon}</span>
+                                <div class="flex-1">
+                                    <div class="text-white font-medium">${item.title}</div>
+                                    ${item.subtitle ? `<div class="text-gray-400 text-sm">${item.subtitle}</div>` : ''}
+                                </div>
+                            </div>
+                        </div>`;
+                    });
+                    
+                    html += `</div></div>`;
+                }
+            });
+
+            contentDiv.innerHTML = html;
+            suggestionsDiv.classList.remove('hidden');
+        }
+
+        function getSmartSuggestions(query) {
+            const suggestions = [];
+            const lowerQuery = query.toLowerCase();
+
+            // Exact title matches
+            searchDatabase.forEach(item => {
+                if (item.title.toLowerCase().includes(lowerQuery)) {
+                    suggestions.push({
+                        type: 'exact',
+                        title: item.title,
+                        subtitle: `${item.type} • ${item.genre} • ${item.year}`,
+                        value: item.title,
+                        icon: item.type === 'Movie' ? '🎬' : '📺'
+                    });
+                }
+            });
+
+            // Genre matches
+            const genres = [...new Set(searchDatabase.map(item => item.genre))];
+            genres.forEach(genre => {
+                if (genre.toLowerCase().includes(lowerQuery)) {
+                    const count = searchDatabase.filter(item => item.genre === genre).length;
+                    suggestions.push({
+                        type: 'genre',
+                        title: genre,
+                        subtitle: `${count} titles available`,
+                        value: genre,
+                        icon: getGenreIcon(genre)
+                    });
+                }
+            });
+
+            // Smart suggestions based on partial matches
+            if (lowerQuery.length >= 2) {
+                const partialMatches = searchDatabase.filter(item => 
+                    item.description.toLowerCase().includes(lowerQuery) ||
+                    item.genre.toLowerCase().includes(lowerQuery)
+                );
+
+                partialMatches.slice(0, 3).forEach(item => {
+                    if (!suggestions.find(s => s.value === item.title)) {
+                        suggestions.push({
+                            type: 'suggestion',
+                            title: item.title,
+                            subtitle: `${item.type} • ${item.genre}`,
+                            value: item.title,
+                            icon: item.type === 'Movie' ? '🎬' : '📺'
+                        });
+                    }
+                });
+            }
+
+            return suggestions.slice(0, 8); // Limit to 8 suggestions
+        }
+
+        function getGenreIcon(genre) {
+            const icons = {
+                'Action': '🎬',
+                'Comedy': '😂',
+                'Drama': '🎭',
+                'Sci-Fi': '🚀',
+                'Romance': '💕',
+                'Thriller': '🔥',
+                'Fantasy': '🧙‍♂️',
+                'Mystery': '🔍',
+                'Adventure': '🗺️',
+                'Nature': '🌿',
+                'Crime': '🕵️',
+                'Reality': '📹'
+            };
+            return icons[genre] || '🎥';
+        }
+
+        function selectSuggestion(value) {
+            document.getElementById('search-input').value = value;
+            currentSearchTerm = value;
+            hideSuggestions();
+            performSearch(value);
+        }
+
+        function hideSuggestions() {
+            document.getElementById('search-suggestions').classList.add('hidden');
+        }
+
+        function quickSearch(genre) {
+            const searchInput = document.getElementById('search-input');
+            searchInput.value = genre;
+            currentSearchTerm = genre;
+            document.getElementById('clear-search').classList.remove('hidden');
+            performSearch(genre);
+        }
+
+        function performSearch(query) {
+            if (!query.trim()) return;
+
+            const results = searchContent(query);
+            displaySearchResults(results, query);
+        }
+
+        function searchContent(query) {
+            const lowerQuery = query.toLowerCase();
+            
+            return searchDatabase.filter(item => {
+                return item.title.toLowerCase().includes(lowerQuery) ||
+                       item.genre.toLowerCase().includes(lowerQuery) ||
+                       item.description.toLowerCase().includes(lowerQuery) ||
+                       item.type.toLowerCase().includes(lowerQuery);
+            }).sort((a, b) => {
+                // Prioritize exact title matches
+                const aExact = a.title.toLowerCase().includes(lowerQuery);
+                const bExact = b.title.toLowerCase().includes(lowerQuery);
+                if (aExact && !bExact) return -1;
+                if (!aExact && bExact) return 1;
+                
+                // Then sort by rating
+                return b.rating - a.rating;
+            });
+        }
+
+        function displaySearchResults(results, query) {
+            const resultsSection = document.getElementById('search-results');
+            const resultsGrid = document.getElementById('results-grid');
+            const resultsCount = document.getElementById('results-count');
+
+            if (results.length === 0) {
+                resultsSection.classList.remove('hidden');
+                resultsCount.textContent = 'No results found';
+                resultsGrid.innerHTML = `
+                    <div class="col-span-full text-center py-12">
+                        <div class="text-6xl mb-4">🔍</div>
+                        <h3 class="text-xl font-semibold mb-2">No results found for "${query}"</h3>
+                        <p class="text-gray-400">Try searching for something else or browse our trending content above.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            resultsSection.classList.remove('hidden');
+            resultsCount.textContent = `${results.length} result${results.length !== 1 ? 's' : ''} for "${query}"`;
+
+            let html = '';
+            results.forEach((item, index) => {
+                const gradients = [
+                    'from-blue-600 to-purple-700',
+                    'from-teal-600 to-blue-700',
+                    'from-orange-600 to-red-700',
+                    'from-green-600 to-teal-700',
+                    'from-purple-600 to-pink-700',
+                    'from-yellow-600 to-orange-700',
+                    'from-red-600 to-purple-700',
+                    'from-pink-600 to-red-700',
+                    'from-indigo-600 to-purple-700'
+                ];
+                const gradient = gradients[index % gradients.length];
+
+                const videoUrl = item.url || null;
+                const clickHandler = videoUrl ? `playContent('${item.title}', '${videoUrl}')` : `playContent('${item.title}')`;
+                
+                html += `
+                    <div class="video-card rounded-xl p-4 card-hover cursor-pointer" data-focusable="results" data-row="0" data-col="${index}" onclick="${clickHandler}">
+                        <div class="aspect-video bg-gradient-to-br ${gradient} rounded-lg mb-3 flex items-center justify-center relative">
+                            <svg class="w-12 h-12 text-white" fill="currentColor" viewBox="0 0 24 24">
+                                <path d="M8 5v14l11-7z"/>
+                            </svg>
+                            <div class="absolute top-2 right-2 bg-black/50 rounded px-2 py-1 text-xs">
+                                ⭐ ${item.rating}
+                            </div>
+                            ${item.url ? '<div class="absolute top-2 left-2 bg-green-600 text-white text-xs px-2 py-1 rounded font-bold">WATCH</div>' : ''}
+                        </div>
+                        <h3 class="font-semibold text-sm mb-1">${item.title}</h3>
+                        <p class="text-gray-400 text-xs mb-1">${item.type} • ${item.genre} • ${item.year}</p>
+                        <p class="text-gray-500 text-xs line-clamp-2">${item.description}</p>
+                    </div>
+                `;
+            });
+
+            resultsGrid.innerHTML = html;
+            
+            // Update focusable elements for remote control
+            if (isRemoteMode) {
+                updateFocusableElements();
+            }
+
+            // Scroll to results
+            resultsSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        function hideSearchResults() {
+            document.getElementById('search-results').classList.add('hidden');
+        }
+
+        // Setup Navbar Search
+        function setupNavbarSearch() {
+            const searchToggle = document.getElementById('nav-search-toggle');
+            const searchInputContainer = document.getElementById('nav-search-input-container');
+            const searchInput = document.getElementById('nav-search-input');
+            const suggestionsDiv = document.getElementById('nav-search-suggestions');
+            let navSearchTimeout;
+
+            // Toggle search input visibility
+            searchToggle.addEventListener('click', () => {
+                const isHidden = searchInputContainer.classList.contains('hidden');
+                if (isHidden) {
+                    searchInputContainer.classList.remove('hidden');
+                    searchInput.focus();
+                } else {
+                    searchInputContainer.classList.add('hidden');
+                    searchInput.value = '';
+                    hideNavSuggestions();
+                }
+            });
+
+            // Handle search input
+            searchInput.addEventListener('input', (e) => {
+                const query = e.target.value.trim();
+                
+                if (query.length > 0) {
+                    clearTimeout(navSearchTimeout);
+                    navSearchTimeout = setTimeout(() => {
+                        showNavSuggestions(query);
+                    }, 300);
+                } else {
+                    hideNavSuggestions();
+                }
+            });
+
+            // Handle enter key
+            searchInput.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    const query = searchInput.value.trim();
+                    if (query) {
+                        performNavSearch(query);
+                        hideNavSuggestions();
+                        searchInputContainer.classList.add('hidden');
+                        searchInput.value = '';
+                    }
+                }
+                if (e.key === 'Escape') {
+                    searchInputContainer.classList.add('hidden');
+                    searchInput.value = '';
+                    hideNavSuggestions();
+                }
+            });
+
+            // Hide suggestions when clicking outside
+            document.addEventListener('click', (e) => {
+                if (!searchInput.contains(e.target) && !suggestionsDiv.contains(e.target) && !searchToggle.contains(e.target)) {
+                    hideNavSuggestions();
+                    if (!searchInput.value.trim()) {
+                        searchInputContainer.classList.add('hidden');
+                    }
+                }
+            });
+        }
+
+        function showNavSuggestions(query) {
+            const suggestions = getSmartSuggestions(query);
+            const suggestionsDiv = document.getElementById('nav-search-suggestions');
+            const contentDiv = document.getElementById('nav-suggestions-content');
+
+            if (suggestions.length === 0) {
+                hideNavSuggestions();
+                return;
+            }
+
+            let html = '';
+            suggestions.slice(0, 6).forEach(item => {
+                html += `<div class="suggestion-item p-2 rounded-lg hover:bg-red-600/20 cursor-pointer transition-colors" onclick="selectNavSuggestion('${item.value}')">
+                    <div class="flex items-center space-x-3">
+                        <span class="text-lg">${item.icon}</span>
+                        <div class="flex-1">
+                            <div class="text-white font-medium text-sm">${item.title}</div>
+                            ${item.subtitle ? `<div class="text-gray-400 text-xs">${item.subtitle}</div>` : ''}
+                        </div>
+                    </div>
+                </div>`;
+            });
+
+            contentDiv.innerHTML = html;
+            suggestionsDiv.classList.remove('hidden');
+        }
+
+        function hideNavSuggestions() {
+            document.getElementById('nav-search-suggestions').classList.add('hidden');
+        }
+
+        function selectNavSuggestion(value) {
+            performNavSearch(value);
+            hideNavSuggestions();
+            document.getElementById('nav-search-input-container').classList.add('hidden');
+            document.getElementById('nav-search-input').value = '';
+        }
+
+        function performNavSearch(query) {
+            // Update the main search input and perform search
+            document.getElementById('search-input').value = query;
+            document.getElementById('clear-search').classList.remove('hidden');
+            currentSearchTerm = query;
+            performSearch(query);
+            
+            // Scroll to search results
+            const resultsSection = document.getElementById('search-results');
+            if (resultsSection) {
+                resultsSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+        }
+
+        // Initialize Remote Control System (disabled)
+        function initializeRemoteControl() {
+            // Remote control functionality disabled for regular web experience
+        }
+
+        // Enable Remote Control Mode
+        function enableRemoteMode() {
+            isRemoteMode = true;
+            document.getElementById('remote-indicator').classList.remove('hidden');
+            document.getElementById('section-indicator').classList.remove('hidden');
+            updateFocusableElements();
+            setInitialFocus();
+        }
+
+        // Disable Remote Control Mode
+        function disableRemoteMode() {
+            isRemoteMode = false;
+            document.getElementById('remote-indicator').classList.add('hidden');
+            document.getElementById('section-indicator').classList.add('hidden');
+            clearAllFocus();
+        }
+
+        // TV Keyboard Variables
+        let currentKeyboardTarget = null;
+        let keyboardText = '';
+
+        // Open TV Keyboard
+        function openTVKeyboard(targetType) {
+            currentKeyboardTarget = targetType;
+            keyboardText = '';
+            
+            // Get current text from target input
+            if (targetType === 'sidebar-search') {
+                keyboardText = document.getElementById('sidebar-search-input').value;
+            }
+            
+            document.getElementById('keyboard-input').value = keyboardText;
+            document.getElementById('tv-keyboard').classList.remove('hidden');
+            
+            // Switch to keyboard section in remote mode
+            if (isRemoteMode) {
+                currentSection = 'keyboard';
+                currentRow = 0;
+                currentCol = 0;
+                updateFocusableElements();
+                updateFocus();
+            }
+        }
+
+        // Close TV Keyboard
+        function closeTVKeyboard() {
+            document.getElementById('tv-keyboard').classList.add('hidden');
+            
+            // Return to previous section in remote mode
+            if (isRemoteMode) {
+                currentSection = 'sidebar';
+                currentRow = 0;
+                currentCol = 0;
+                updateFocusableElements();
+                updateFocus();
+            }
+        }
+
+        // Handle keyboard key press
+        function handleKeyboardKey(key) {
+            if (key === 'backspace') {
+                keyboardText = keyboardText.slice(0, -1);
+            } else if (key === ' ') {
+                keyboardText += ' ';
+            } else if (key === '.') {
+                // Cycle through special characters
+                const specialChars = ['.', '@', '#', '!', '?', '-', '_'];
+                const lastChar = keyboardText.slice(-1);
+                const currentIndex = specialChars.indexOf(lastChar);
+                if (currentIndex !== -1 && currentIndex < specialChars.length - 1) {
+                    keyboardText = keyboardText.slice(0, -1) + specialChars[currentIndex + 1];
+                } else {
+                    keyboardText += '.';
+                }
+            } else {
+                keyboardText += key;
+            }
+            
+            document.getElementById('keyboard-input').value = keyboardText;
+        }
+
+        // Apply keyboard text to target
+        function applyKeyboardText() {
+            if (currentKeyboardTarget === 'sidebar-search') {
+                const input = document.getElementById('sidebar-search-input');
+                input.value = keyboardText;
+                
+                // Trigger search if there's text
+                if (keyboardText.trim()) {
+                    performSearch(keyboardText.trim());
+                    closeSidebar();
+                }
+            }
+            
+            closeTVKeyboard();
+        }
+
+        // Clear keyboard text
+        function clearKeyboardText() {
+            keyboardText = '';
+            document.getElementById('keyboard-input').value = '';
+        }
+
+        // Update focusable elements based on current state
+        function updateFocusableElements() {
+            focusableElements = [];
+            const sections = ['nav', 'sidebar', 'trending', 'search', 'keyboard'];
+            
+            sections.forEach(section => {
+                const elements = document.querySelectorAll(`[data-focusable="${section}"]`);
+                elements.forEach(el => {
+                    if (el.offsetParent !== null) { // Only visible elements
+                        focusableElements.push({
+                            element: el,
+                            section: section,
+                            row: parseInt(el.dataset.row),
+                            col: parseInt(el.dataset.col)
+                        });
+                    }
+                });
+            });
+        }
+
+        // Set initial focus
+        function setInitialFocus() {
+            if (focusableElements.length > 0) {
+                currentSection = 'nav';
+                currentRow = 0;
+                currentCol = 0;
+                updateFocus();
+            }
+        }
+
+        // Handle remote input (keyboard/gamepad)
+        function handleRemoteInput(e) {
+            if (!isRemoteMode) return;
+
+            switch(e.key) {
+                case 'ArrowUp':
+                    e.preventDefault();
+                    navigateUp();
+                    break;
+                case 'ArrowDown':
+                    e.preventDefault();
+                    navigateDown();
+                    break;
+                case 'ArrowLeft':
+                    e.preventDefault();
+                    navigateLeft();
+                    break;
+                case 'ArrowRight':
+                    e.preventDefault();
+                    navigateRight();
+                    break;
+                case 'Enter':
+                case ' ':
+                    e.preventDefault();
+                    activateCurrentElement();
+                    break;
+                case 'Escape':
+                    e.preventDefault();
+                    if (document.getElementById('video-player').classList.contains('hidden')) {
+                        disableRemoteMode();
+                    } else {
+                        closePlayer();
+                    }
+                    break;
+                case 'Backspace':
+                    e.preventDefault();
+                    if (!document.getElementById('video-player').classList.contains('hidden')) {
+                        closePlayer();
+                    }
+                    break;
+            }
+        }
+
+        // Navigation functions
+        function navigateUp() {
+            if (currentSection === 'sidebar') {
+                if (currentRow > 0) {
+                    currentRow--;
+                    updateFocus();
+                }
+                return;
+            }
+            
+            const sections = ['nav', 'trending', 'search'];
+            const currentSectionIndex = sections.indexOf(currentSection);
+            
+            if (currentSectionIndex > 0) {
+                currentSection = sections[currentSectionIndex - 1];
+                currentRow = 0;
+                currentCol = Math.min(currentCol, getMaxColInSection(currentSection));
+                updateFocus();
+            }
+        }
+
+        function navigateDown() {
+            if (currentSection === 'sidebar') {
+                const maxRow = getMaxRowInSection('sidebar');
+                if (currentRow < maxRow) {
+                    currentRow++;
+                    updateFocus();
+                }
+                return;
+            }
+            
+            const sections = ['nav', 'trending', 'search'];
+            const currentSectionIndex = sections.indexOf(currentSection);
+            
+            if (currentSectionIndex < sections.length - 1) {
+                currentSection = sections[currentSectionIndex + 1];
+                currentRow = 0;
+                currentCol = Math.min(currentCol, getMaxColInSection(currentSection));
+                updateFocus();
+            }
+        }
+
+        function navigateLeft() {
+            if (currentCol > 0) {
+                currentCol--;
+                updateFocus();
+            }
+        }
+
+        function navigateRight() {
+            const maxCol = getMaxColInSection(currentSection);
+            if (currentCol < maxCol) {
+                currentCol++;
+                updateFocus();
+            }
+        }
+
+        // Get maximum column in current section
+        function getMaxColInSection(section) {
+            const sectionElements = focusableElements.filter(el => 
+                el.section === section && el.row === currentRow
+            );
+            return sectionElements.length > 0 ? Math.max(...sectionElements.map(el => el.col)) : 0;
+        }
+
+        // Get maximum row in current section
+        function getMaxRowInSection(section) {
+            const sectionElements = focusableElements.filter(el => el.section === section);
+            return sectionElements.length > 0 ? Math.max(...sectionElements.map(el => el.row)) : 0;
+        }
+
+        // Update focus visual
+        function updateFocus() {
+            clearAllFocus();
+            
+            const targetElement = focusableElements.find(el => 
+                el.section === currentSection && 
+                el.row === currentRow && 
+                el.col === currentCol
+            );
+
+            if (targetElement) {
+                focusedElement = targetElement.element;
+                if (currentSection === 'nav') {
+                    focusedElement.classList.add('tv-focus-nav');
+                } else {
+                    focusedElement.classList.add('tv-focus');
+                }
+                
+                // Scroll into view
+                focusedElement.scrollIntoView({ 
+                    behavior: 'smooth', 
+                    block: 'center',
+                    inline: 'center'
+                });
+
+                // Update section indicator
+                updateSectionIndicator();
+            }
+        }
+
+        // Clear all focus styles
+        function clearAllFocus() {
+            document.querySelectorAll('.tv-focus, .tv-focus-nav').forEach(el => {
+                el.classList.remove('tv-focus', 'tv-focus-nav');
+            });
+        }
+
+        // Update section indicator
+        function updateSectionIndicator() {
+            const sectionNames = {
+                'nav': 'Navigation',
+                'sidebar': 'Menu',
+                'trending': 'Trending Now',
+                'search': 'Search & Discover',
+                'keyboard': 'Smart TV Keyboard'
+            };
+            document.getElementById('section-indicator').textContent = sectionNames[currentSection] || currentSection;
+        }
+
+        // Activate current focused element
+        function activateCurrentElement() {
+            if (focusedElement) {
+                // Handle keyboard keys
+                if (currentSection === 'keyboard') {
+                    const keyData = focusedElement.dataset.key;
+                    const elementId = focusedElement.id;
+                    
+                    if (elementId === 'keyboard-clear') {
+                        clearKeyboardText();
+                    } else if (elementId === 'keyboard-done') {
+                        applyKeyboardText();
+                    } else if (elementId === 'keyboard-close') {
+                        closeTVKeyboard();
+                    } else if (keyData) {
+                        handleKeyboardKey(keyData);
+                    }
+                    return;
+                }
+                
+                if (focusedElement.onclick) {
+                    focusedElement.onclick();
+                } else if (focusedElement.href) {
+                    focusedElement.click();
+                } else {
+                    focusedElement.click();
+                }
+            }
+        }
+
+        // Gamepad support
+        function checkGamepads() {
+            if (!isRemoteMode) return;
+            
+            const gamepads = navigator.getGamepads();
+            for (let i = 0; i < gamepads.length; i++) {
+                const gamepad = gamepads[i];
+                if (gamepad) {
+                    handleGamepadInput(gamepad);
+                }
+            }
+        }
+
+        // Handle gamepad input
+        function handleGamepadInput(gamepad) {
+            const threshold = 0.5;
+            
+            // D-pad or left stick
+            if (gamepad.axes[0] < -threshold || gamepad.buttons[14]?.pressed) {
+                navigateLeft();
+            } else if (gamepad.axes[0] > threshold || gamepad.buttons[15]?.pressed) {
+                navigateRight();
+            }
+            
+            if (gamepad.axes[1] < -threshold || gamepad.buttons[12]?.pressed) {
+                navigateUp();
+            } else if (gamepad.axes[1] > threshold || gamepad.buttons[13]?.pressed) {
+                navigateDown();
+            }
+            
+            // A button (usually button 0)
+            if (gamepad.buttons[0]?.pressed) {
+                activateCurrentElement();
+            }
+            
+            // B button (usually button 1) - back
+            if (gamepad.buttons[1]?.pressed) {
+                if (!document.getElementById('video-player').classList.contains('hidden')) {
+                    closePlayer();
+                }
+            }
+        }
+
+        // Poll gamepad input
+        setInterval(checkGamepads, 100);
+
+        // Show/hide auth modal
+        function showAuthModal(mode) {
+            currentAuthMode = mode;
+            updateAuthModal();
+            document.getElementById('auth-modal').classList.remove('hidden');
+        }
+
+        function hideAuthModal() {
+            document.getElementById('auth-modal').classList.add('hidden');
+            document.getElementById('auth-form').reset();
+        }
+
+        // Update auth modal content
+        function updateAuthModal() {
+            const isLogin = currentAuthMode === 'login';
+            
+            document.getElementById('auth-title').textContent = isLogin ? 'Welcome Back' : 'Join StreamFlix';
+            document.getElementById('auth-subtitle').textContent = isLogin ? 'Sign in to continue streaming' : 'Create your account to start watching';
+            document.getElementById('auth-submit').textContent = isLogin ? 'Sign In' : 'Create Account';
+            document.getElementById('auth-switch-text').textContent = isLogin ? "Don't have an account?" : "Already have an account?";
+            document.getElementById('auth-switch-btn').textContent = isLogin ? 'Sign up' : 'Sign in';
+            
+            const confirmField = document.getElementById('confirm-password-field');
+            if (isLogin) {
+                confirmField.classList.add('hidden');
+                document.getElementById('confirm-password').removeAttribute('required');
+            } else {
+                confirmField.classList.remove('hidden');
+                document.getElementById('confirm-password').setAttribute('required', '');
+            }
+        }
+
+        // Toggle between login and signup
+        function toggleAuthMode() {
+            currentAuthMode = currentAuthMode === 'login' ? 'signup' : 'login';
+            updateAuthModal();
+        }
+
+        // Handle authentication
+        async function handleAuth(e) {
+            e.preventDefault();
+            
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            const confirmPassword = document.getElementById('confirm-password').value;
+
+            if (currentAuthMode === 'signup' && password !== confirmPassword) {
+                alert('Passwords do not match!');
+                return;
+            }
+
+            // Show loading state
+            const submitBtn = document.getElementById('auth-submit');
+            const originalText = submitBtn.textContent;
+            submitBtn.textContent = 'Loading...';
+            submitBtn.disabled = true;
+
+            try {
+                let result;
+                if (currentAuthMode === 'login') {
+                    result = await supabase.auth.signInWithPassword({ 
+                        email: email.trim(), 
+                        password: password 
+                    });
+                } else {
+                    result = await supabase.auth.signUp({ 
+                        email: email.trim(), 
+                        password: password 
+                    });
+                }
+
+                if (result.error) {
+                    alert(result.error.message);
+                } else {
+                    currentUser = result.data.user;
+                    if (currentAuthMode === 'signup' && !result.data.user.email_confirmed_at) {
+                        alert('Please check your email to confirm your account!');
+                    } else {
+                        showUserInterface();
+                        hideAuthModal();
+                    }
+                }
+            } catch (error) {
+                console.error('Authentication error:', error);
+                alert('Authentication failed. Please try again.');
+            } finally {
+                // Reset button state
+                submitBtn.textContent = originalText;
+                submitBtn.disabled = false;
+            }
+        }
+
+        // Sign out
+        async function signOut() {
+            try {
+                const { error } = await supabase.auth.signOut();
+                if (error) {
+                    console.error('Sign out error:', error);
+                    alert('Error signing out. Please try again.');
+                } else {
+                    currentUser = null;
+                    hideUserInterface();
+                }
+            } catch (error) {
+                console.error('Sign out error:', error);
+                alert('Error signing out. Please try again.');
+            }
+        }
+
+        // Show user interface
+        function showUserInterface() {
+            document.getElementById('auth-buttons').classList.add('hidden');
+            document.getElementById('user-menu').classList.remove('hidden');
+            document.getElementById('user-menu').classList.add('flex');
+            
+            // Show sidebar user section
+            document.getElementById('sidebar-user').classList.remove('hidden');
+            
+            // Hide hero section and show main content
+            document.getElementById('hero-section').classList.add('hidden');
+            document.getElementById('main-content').classList.remove('pt-24');
+            document.getElementById('main-content').classList.add('pt-20');
+            
+            if (currentUser) {
+                const userName = currentUser.email.split('@')[0];
+                document.getElementById('user-avatar').textContent = userName.charAt(0).toUpperCase();
+                document.getElementById('sidebar-user-avatar').textContent = userName.charAt(0).toUpperCase();
+                document.getElementById('sidebar-user-name').textContent = userName;
+            }
+
+            // Update remote control elements if active
+            if (isRemoteMode) {
+                updateFocusableElements();
+                setInitialFocus();
+            }
+        }
+
+        // Hide user interface
+        function hideUserInterface() {
+            document.getElementById('auth-buttons').classList.remove('hidden');
+            document.getElementById('user-menu').classList.add('hidden');
+            document.getElementById('user-menu').classList.remove('flex');
+            
+            // Hide sidebar user section
+            document.getElementById('sidebar-user').classList.add('hidden');
+            
+            // Show hero section and adjust main content
+            document.getElementById('hero-section').classList.remove('hidden');
+            document.getElementById('main-content').classList.remove('pt-20');
+            document.getElementById('main-content').classList.add('pt-24');
+
+            // Update remote control elements if active
+            if (isRemoteMode) {
+                updateFocusableElements();
+                setInitialFocus();
+            }
+        }
+
+        // Custom Video Player Variables
+        let currentVideo = null;
+        let isPlaying = false;
+        let currentTime = 0;
+        let duration = 0;
+        let volume = 1;
+        let isMuted = false;
+        let isFullscreen = false;
+        let controlsTimeout = null;
+
+        // Play content
+        function playContent(title, videoUrl = null) {
+            if (!currentUser) {
+                showAuthModal('login');
+                return;
+            }
+            
+            document.getElementById('video-title').textContent = title;
+            
+            // Create custom video player
+            const playerContent = document.querySelector('#video-player .flex-1');
+            
+            if (videoUrl) {
+                playerContent.innerHTML = `
+                    <div class="custom-video-player w-full max-w-6xl mx-auto relative bg-black rounded-lg overflow-hidden shadow-2xl">
+                        <video 
+                            id="main-video"
+                            class="w-full h-auto"
+                            style="max-height: 80vh;"
+                            preload="metadata"
+                            onerror="showVideoError()"
+                        >
+                            <source src="${videoUrl}" type="video/mp4">
+                            Your browser does not support the video tag.
+                        </video>
+                        
+                        <!-- Loading Spinner -->
+                        <div id="video-loading" class="absolute inset-0 flex items-center justify-center bg-black/50">
+                            <div class="animate-spin rounded-full h-16 w-16 border-b-2 border-red-600"></div>
+                        </div>
+                        
+                        <!-- Play Button Overlay -->
+                        <div id="play-overlay" class="absolute inset-0 flex items-center justify-center bg-black/30 cursor-pointer">
+                            <div class="w-20 h-20 bg-red-600 rounded-full flex items-center justify-center shadow-2xl hover:bg-red-700 transition-colors">
+                                <svg class="w-8 h-8 text-white ml-1" fill="currentColor" viewBox="0 0 24 24">
+                                    <path d="M8 5v14l11-7z"/>
+                                </svg>
+                            </div>
+                        </div>
+                        
+                        <!-- Custom Controls -->
+                        <div id="video-controls" class="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black via-black/80 to-transparent p-6 transition-opacity duration-300">
+                            <!-- Progress Bar -->
+                            <div class="mb-4">
+                                <div class="relative">
+                                    <div id="progress-bg" class="w-full h-1 bg-gray-600 rounded-full cursor-pointer">
+                                        <div id="progress-buffer" class="h-full bg-gray-500 rounded-full" style="width: 0%"></div>
+                                        <div id="progress-bar" class="h-full bg-red-600 rounded-full relative" style="width: 0%">
+                                            <div class="absolute right-0 top-1/2 transform translate-x-1/2 -translate-y-1/2 w-3 h-3 bg-red-600 rounded-full opacity-0 hover:opacity-100 transition-opacity"></div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Control Buttons -->
+                            <div class="flex items-center justify-between">
+                                <div class="flex items-center space-x-4">
+                                    <!-- Play/Pause -->
+                                    <button id="play-pause-btn" class="text-white hover:text-red-400 transition-colors">
+                                        <svg id="play-icon" class="w-8 h-8" fill="currentColor" viewBox="0 0 24 24">
+                                            <path d="M8 5v14l11-7z"/>
+                                        </svg>
+                                        <svg id="pause-icon" class="w-8 h-8 hidden" fill="currentColor" viewBox="0 0 24 24">
+                                            <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>
+                                        </svg>
+                                    </button>
+                                    
+                                    <!-- Skip Back -->
+                                    <button id="skip-back-btn" class="text-white hover:text-red-400 transition-colors">
+                                        <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24">
+                                            <path d="M11.99 5V1l-5 5 5 5V7c3.31 0 6 2.69 6 6s-2.69 6-6 6-6-2.69-6-6h-2c0 4.42 3.58 8 8 8s8-3.58 8-8-3.58-8-8-8z"/>
+                                        </svg>
+                                    </button>
+                                    
+                                    <!-- Skip Forward -->
+                                    <button id="skip-forward-btn" class="text-white hover:text-red-400 transition-colors">
+                                        <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24">
+                                            <path d="M12 5V1l5 5-5 5V7c-3.31 0-6 2.69-6 6s2.69 6 6 6 6-2.69 6-6h2c0 4.42-3.58 8-8 8s-8-3.58-8-8 3.58-8 8-8z"/>
+                                        </svg>
+                                    </button>
+                                    
+                                    <!-- Volume -->
+                                    <div class="flex items-center space-x-2">
+                                        <button id="volume-btn" class="text-white hover:text-red-400 transition-colors">
+                                            <svg id="volume-icon" class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24">
+                                                <path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/>
+                                            </svg>
+                                            <svg id="mute-icon" class="w-6 h-6 hidden" fill="currentColor" viewBox="0 0 24 24">
+                                                <path d="M16.5 12c0-1.77-1.02-3.29-2.5-4.03v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51C20.63 14.91 21 13.5 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06c1.38-.31 2.63-.95 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4L9.91 6.09 12 8.18V4z"/>
+                                            </svg>
+                                        </button>
+                                        <div id="volume-slider" class="w-20 h-1 bg-gray-600 rounded-full cursor-pointer relative">
+                                            <div id="volume-bar" class="h-full bg-white rounded-full" style="width: 100%"></div>
+                                        </div>
+                                    </div>
+                                    
+                                    <!-- Time Display -->
+                                    <div class="text-white text-sm">
+                                        <span id="current-time">0:00</span> / <span id="total-time">0:00</span>
+                                    </div>
+                                </div>
+                                
+                                <div class="flex items-center space-x-4">
+                                    <!-- Settings -->
+                                    <button id="settings-btn" class="text-white hover:text-red-400 transition-colors">
+                                        <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24">
+                                            <path d="M19.14,12.94c0.04-0.3,0.06-0.61,0.06-0.94c0-0.32-0.02-0.64-0.07-0.94l2.03-1.58c0.18-0.14,0.23-0.41,0.12-0.61 l-1.92-3.32c-0.12-0.22-0.37-0.29-0.59-0.22l-2.39,0.96c-0.5-0.38-1.03-0.7-1.62-0.94L14.4,2.81c-0.04-0.24-0.24-0.41-0.48-0.41 h-3.84c-0.24,0-0.43,0.17-0.47,0.41L9.25,5.35C8.66,5.59,8.12,5.92,7.63,6.29L5.24,5.33c-0.22-0.08-0.47,0-0.59,0.22L2.74,8.87 C2.62,9.08,2.66,9.34,2.86,9.48l2.03,1.58C4.84,11.36,4.82,11.69,4.82,12s0.02,0.64,0.07,0.94l-2.03,1.58 c-0.18,0.14-0.23,0.41-0.12,0.61l1.92,3.32c0.12,0.22,0.37,0.29,0.59,0.22l2.39-0.96c0.5,0.38,1.03,0.7,1.62,0.94l0.36,2.54 c0.05,0.24,0.24,0.41,0.48,0.41h3.84c0.24,0,0.44-0.17,0.47-0.41l0.36-2.54c0.59-0.24,1.13-0.56,1.62-0.94l2.39,0.96 c0.22,0.08,0.47,0,0.59-0.22l1.92-3.32c0.12-0.22,0.07-0.47-0.12-0.61L19.14,12.94z M12,15.6c-1.98,0-3.6-1.62-3.6-3.6 s1.62-3.6,3.6-3.6s3.6,1.62,3.6,3.6S13.98,15.6,12,15.6z"/>
+                                        </svg>
+                                    </button>
+                                    
+                                    <!-- Fullscreen -->
+                                    <button id="fullscreen-btn" class="text-white hover:text-red-400 transition-colors">
+                                        <svg id="fullscreen-icon" class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24">
+                                            <path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z"/>
+                                        </svg>
+                                        <svg id="exit-fullscreen-icon" class="w-6 h-6 hidden" fill="currentColor" viewBox="0 0 24 24">
+                                            <path d="M5 16h3v3h2v-5H5v2zm3-8H5v2h5V5H8v3zm6 11h2v-3h3v-2h-5v5zm2-11V5h-2v5h5V8h-3z"/>
+                                        </svg>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Error Message -->
+                        <div id="video-error" class="hidden absolute inset-0 flex items-center justify-center bg-black">
+                            <div class="text-center">
+                                <div class="text-6xl mb-4">⚠️</div>
+                                <h3 class="text-2xl font-bold mb-4 text-white">Video Unavailable</h3>
+                                <p class="text-gray-300 mb-6">The video could not be loaded. This might be due to network issues or the video source being unavailable.</p>
+                                <button onclick="closePlayer()" class="netflix-red px-6 py-3 rounded-lg text-white font-medium">
+                                    Back to Browse
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                
+                // Initialize custom video player
+                initCustomPlayer();
+            } else {
+                // Default demo player
+                playerContent.innerHTML = `
+                    <div class="text-center">
+                        <div class="w-32 h-32 netflix-red rounded-full flex items-center justify-center mx-auto mb-6 shadow-2xl">
+                            <svg class="w-16 h-16 text-white" fill="currentColor" viewBox="0 0 24 24">
+                                <path d="M8 5v14l11-7z"/>
+                            </svg>
+                        </div>
+                        <h3 class="text-3xl font-bold mb-4 text-white">Now Playing</h3>
+                        <p class="text-gray-300 mb-8 max-w-md mx-auto">This is a demo player. In a real implementation, this would connect to your video streaming service.</p>
+                        <div class="flex justify-center space-x-4">
+                            <button class="glass-button px-6 py-3 rounded-lg text-white font-medium transition-all duration-300">
+                                ⏸️ Pause
+                            </button>
+                            <button class="netflix-red px-6 py-3 rounded-lg text-white font-medium transition-all duration-300">
+                                ⏭️ Next Episode
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }
+            
+            document.getElementById('video-player').classList.remove('hidden');
+        }
+
+        // Initialize Custom Video Player
+        function initCustomPlayer() {
+            currentVideo = document.getElementById('main-video');
+            if (!currentVideo) return;
+
+            // Video event listeners
+            currentVideo.addEventListener('loadstart', showLoading);
+            currentVideo.addEventListener('canplay', hideLoading);
+            currentVideo.addEventListener('loadedmetadata', updateDuration);
+            currentVideo.addEventListener('timeupdate', updateProgress);
+            currentVideo.addEventListener('ended', onVideoEnded);
+            currentVideo.addEventListener('play', onPlay);
+            currentVideo.addEventListener('pause', onPause);
+            currentVideo.addEventListener('volumechange', updateVolumeDisplay);
+            currentVideo.addEventListener('progress', updateBuffer);
+
+            // Control event listeners
+            document.getElementById('play-overlay').addEventListener('click', togglePlayPause);
+            document.getElementById('play-pause-btn').addEventListener('click', togglePlayPause);
+            document.getElementById('skip-back-btn').addEventListener('click', skipBack);
+            document.getElementById('skip-forward-btn').addEventListener('click', skipForward);
+            document.getElementById('volume-btn').addEventListener('click', toggleMute);
+            document.getElementById('fullscreen-btn').addEventListener('click', toggleFullscreen);
+            
+            // Progress bar interaction
+            document.getElementById('progress-bg').addEventListener('click', seekVideo);
+            document.getElementById('volume-slider').addEventListener('click', setVolume);
+
+            // Mouse movement for controls
+            const playerContainer = document.querySelector('.custom-video-player');
+            playerContainer.addEventListener('mousemove', showControls);
+            playerContainer.addEventListener('mouseleave', hideControlsDelayed);
+
+            // Keyboard shortcuts
+            document.addEventListener('keydown', handleVideoKeyboard);
+
+            // Auto-hide controls
+            hideControlsDelayed();
+        }
+
+        // Video Player Functions
+        function showLoading() {
+            document.getElementById('video-loading').classList.remove('hidden');
+        }
+
+        function hideLoading() {
+            document.getElementById('video-loading').classList.add('hidden');
+            document.getElementById('play-overlay').classList.remove('hidden');
+        }
+
+        function showVideoError() {
+            document.getElementById('video-error').classList.remove('hidden');
+            document.getElementById('video-loading').classList.add('hidden');
+        }
+
+        function togglePlayPause() {
+            if (!currentVideo) return;
+            
+            if (currentVideo.paused) {
+                currentVideo.play();
+            } else {
+                currentVideo.pause();
+            }
+        }
+
+        function onPlay() {
+            isPlaying = true;
+            document.getElementById('play-overlay').classList.add('hidden');
+            document.getElementById('play-icon').classList.add('hidden');
+            document.getElementById('pause-icon').classList.remove('hidden');
+        }
+
+        function onPause() {
+            isPlaying = false;
+            document.getElementById('play-icon').classList.remove('hidden');
+            document.getElementById('pause-icon').classList.add('hidden');
+        }
+
+        function skipBack() {
+            if (currentVideo) {
+                currentVideo.currentTime = Math.max(0, currentVideo.currentTime - 10);
+            }
+        }
+
+        function skipForward() {
+            if (currentVideo) {
+                currentVideo.currentTime = Math.min(currentVideo.duration, currentVideo.currentTime + 10);
+            }
+        }
+
+        function updateDuration() {
+            if (currentVideo) {
+                duration = currentVideo.duration;
+                document.getElementById('total-time').textContent = formatTime(duration);
+            }
+        }
+
+        function updateProgress() {
+            if (currentVideo) {
+                currentTime = currentVideo.currentTime;
+                const progress = (currentTime / duration) * 100;
+                document.getElementById('progress-bar').style.width = progress + '%';
+                document.getElementById('current-time').textContent = formatTime(currentTime);
+            }
+        }
+
+        function updateBuffer() {
+            if (currentVideo && currentVideo.buffered.length > 0) {
+                const buffered = currentVideo.buffered.end(currentVideo.buffered.length - 1);
+                const bufferProgress = (buffered / duration) * 100;
+                document.getElementById('progress-buffer').style.width = bufferProgress + '%';
+            }
+        }
+
+        function seekVideo(e) {
+            if (!currentVideo) return;
+            
+            const progressBar = e.currentTarget;
+            const rect = progressBar.getBoundingClientRect();
+            const clickX = e.clientX - rect.left;
+            const percentage = clickX / rect.width;
+            currentVideo.currentTime = percentage * duration;
+        }
+
+        function toggleMute() {
+            if (!currentVideo) return;
+            
+            currentVideo.muted = !currentVideo.muted;
+            updateVolumeDisplay();
+        }
+
+        function setVolume(e) {
+            if (!currentVideo) return;
+            
+            const volumeSlider = e.currentTarget;
+            const rect = volumeSlider.getBoundingClientRect();
+            const clickX = e.clientX - rect.left;
+            const percentage = clickX / rect.width;
+            currentVideo.volume = Math.max(0, Math.min(1, percentage));
+        }
+
+        function updateVolumeDisplay() {
+            if (!currentVideo) return;
+            
+            const volumeIcon = document.getElementById('volume-icon');
+            const muteIcon = document.getElementById('mute-icon');
+            const volumeBar = document.getElementById('volume-bar');
+            
+            if (currentVideo.muted || currentVideo.volume === 0) {
+                volumeIcon.classList.add('hidden');
+                muteIcon.classList.remove('hidden');
+                volumeBar.style.width = '0%';
+            } else {
+                volumeIcon.classList.remove('hidden');
+                muteIcon.classList.add('hidden');
+                volumeBar.style.width = (currentVideo.volume * 100) + '%';
+            }
+        }
+
+        function toggleFullscreen() {
+            const playerContainer = document.querySelector('.custom-video-player');
+            
+            if (!document.fullscreenElement) {
+                playerContainer.requestFullscreen().then(() => {
+                    isFullscreen = true;
+                    document.getElementById('fullscreen-icon').classList.add('hidden');
+                    document.getElementById('exit-fullscreen-icon').classList.remove('hidden');
+                });
+            } else {
+                document.exitFullscreen().then(() => {
+                    isFullscreen = false;
+                    document.getElementById('fullscreen-icon').classList.remove('hidden');
+                    document.getElementById('exit-fullscreen-icon').classList.add('hidden');
+                });
+            }
+        }
+
+        function showControls() {
+            const controls = document.getElementById('video-controls');
+            if (controls) {
+                controls.style.opacity = '1';
+                clearTimeout(controlsTimeout);
+            }
+        }
+
+        function hideControlsDelayed() {
+            clearTimeout(controlsTimeout);
+            controlsTimeout = setTimeout(() => {
+                const controls = document.getElementById('video-controls');
+                if (controls && isPlaying) {
+                    controls.style.opacity = '0';
+                }
+            }, 3000);
+        }
+
+        function onVideoEnded() {
+            isPlaying = false;
+            document.getElementById('play-overlay').classList.remove('hidden');
+            document.getElementById('play-icon').classList.remove('hidden');
+            document.getElementById('pause-icon').classList.add('hidden');
+        }
+
+        function handleVideoKeyboard(e) {
+            if (!currentVideo || document.getElementById('video-player').classList.contains('hidden')) return;
+            
+            switch(e.key) {
+                case ' ':
+                    e.preventDefault();
+                    togglePlayPause();
+                    break;
+                case 'ArrowLeft':
+                    e.preventDefault();
+                    skipBack();
+                    break;
+                case 'ArrowRight':
+                    e.preventDefault();
+                    skipForward();
+                    break;
+                case 'ArrowUp':
+                    e.preventDefault();
+                    currentVideo.volume = Math.min(1, currentVideo.volume + 0.1);
+                    break;
+                case 'ArrowDown':
+                    e.preventDefault();
+                    currentVideo.volume = Math.max(0, currentVideo.volume - 0.1);
+                    break;
+                case 'm':
+                case 'M':
+                    e.preventDefault();
+                    toggleMute();
+                    break;
+                case 'f':
+                case 'F':
+                    e.preventDefault();
+                    toggleFullscreen();
+                    break;
+            }
+        }
+
+        function formatTime(seconds) {
+            if (isNaN(seconds)) return '0:00';
+            
+            const minutes = Math.floor(seconds / 60);
+            const remainingSeconds = Math.floor(seconds % 60);
+            return `${minutes}:${remainingSeconds.toString().padStart(2, '0')}`;
+        }
+
+        // Close video player
+        function closePlayer() {
+            document.getElementById('video-player').classList.add('hidden');
+        }
+
+        // Close modal when clicking outside
+        document.getElementById('auth-modal').addEventListener('click', (e) => {
+            if (e.target === document.getElementById('auth-modal')) {
+                hideAuthModal();
+            }
+        });
+
+        document.getElementById('video-player').addEventListener('click', (e) => {
+            if (e.target === document.getElementById('video-player')) {
+                closePlayer();
+            }
+        });
+    </script>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'988dbaaea4247cb2',t:'MTc1OTUwODAzMS4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
